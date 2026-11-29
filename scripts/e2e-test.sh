@@ -76,6 +76,29 @@ if [ "${GOT}" != "${WANT}" ]; then
     (( test_failures += 1 ))
 fi
 
+# test multi-line help with bare '#' blank line
+HELP_TMPDIR=$(mktemp -d)
+cat > "${HELP_TMPDIR}/demo" <<'EOF'
+#!/bin/sh
+# SUMMARY: demo
+# START HELP
+# Usage: demo <arg>
+#
+# Options:
+#   --flag   does a thing
+# END HELP
+echo run
+EOF
+chmod +x "${HELP_TMPDIR}/demo"
+eval "$(./target/release/tome init e_help "${HELP_TMPDIR}" "$SHELL")"
+GOT=$(e_help help demo)
+WANT=$'demo: demo\nUsage: demo <arg>\n\nOptions:\n --flag does a thing'
+rm -rf "${HELP_TMPDIR}"
+if [ "${GOT}" != "${WANT}" ]; then
+    echo "multi-line help test failed; Got '${GOT}', want '${WANT}'"
+    (( test_failures += 1 ))
+fi
+
 if (( test_failures > 0 )); then
     echo "Encountered ${test_failures} test failure(s)"
     exit 1

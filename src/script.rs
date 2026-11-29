@@ -109,6 +109,9 @@ impl Script {
                     // omit first two characters since they are
                     // signifying continued help.
                     help_string.push_str(rest);
+                } else if line.trim_end() == "#" {
+                    // a bare "#" represents a blank line in the help text
+                    help_string.push('\n');
                 }
             } else if line.starts_with("# COMPLETE") {
                 should_complete = true;

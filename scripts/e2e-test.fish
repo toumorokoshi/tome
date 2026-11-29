@@ -48,3 +48,20 @@ set WANT "data"
 if [ "$GOT" != "$WANT" ];
     echo "read-from-root failed; Got '$GOT', want '$WANT'"
 end
+
+# test multi-line help with bare '#' blank line
+set HELP_TMPDIR (mktemp -d)
+printf '#!/bin/sh\n# SUMMARY: demo\n# START HELP\n# Usage: demo <arg>\n#\n# Options:\n#   --flag   does a thing\n# END HELP\necho run\n' > "$HELP_TMPDIR/demo"
+chmod +x "$HELP_TMPDIR/demo"
+./target/release/tome init e_help "$HELP_TMPDIR" $SHELL | source
+set GOT (e_help help demo | string collect)
+set WANT "demo: demo
+Usage: demo <arg>
+
+Options:
+ --flag does a thing
+"
+rm -rf "$HELP_TMPDIR"
+if [ "$GOT" != "$WANT" ];
+    echo "multi-line help test failed; Got '$GOT', want '$WANT'"
+end
