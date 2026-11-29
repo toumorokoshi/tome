@@ -56,3 +56,24 @@ fn test_usage() {
     );
     assert_eq!(&script.summary_string, "this is the usage");
 }
+
+#[test]
+fn test_help_preserves_blank_lines() {
+    let script = script::Script::load_from_buffer(
+        String::from("./example/foo"),
+        Box::new(Cursor::new(
+            "#!/usr/bin/env bash
+# START HELP
+# Usage: foo <arg>
+#
+# Options:
+#   --flag   does a thing
+# END HELP
+",
+        )) as Box<dyn Read>,
+    );
+    assert_eq!(
+        &script.help_string,
+        "Usage: foo <arg>\n\nOptions:\n  --flag   does a thing\n"
+    );
+}
