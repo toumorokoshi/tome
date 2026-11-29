@@ -1,6 +1,7 @@
 use std::fs;
+use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 #[test]
 fn test_e2e_help_preserves_newlines_and_blank_lines_in_bash() {
@@ -21,17 +22,35 @@ fn test_e2e_help_preserves_newlines_and_blank_lines_in_bash() {
     perms.set_mode(0o755);
     fs::set_permissions(&script_path, perms).unwrap();
 
-    let tome_bin = env!("CARGO_BIN_EXE_tome");
-    let cmd = format!(
-        "eval \"$({} init tt '{}' bash)\" && tt help demo",
-        tome_bin,
-        tmp_dir.display()
-    );
-    let output = Command::new("bash")
+    let tome_output = tome::execute(vec![
+        "tome".to_string(),
+        "command-execute".to_string(),
+        tmp_dir.to_string_lossy().into_owned(),
+        "-s".to_string(),
+        "bash".to_string(),
+        "--".to_string(),
+        "help".to_string(),
+        "demo".to_string(),
+    ])
+    .unwrap();
+
+    // Evaluate with unquoted `eval \`...\`` in bash, matching the wrapper in init.rs,
+    // without spawning the target binary directly (which fails under cross-compilation).
+    let mut child = Command::new("bash")
         .arg("-c")
-        .arg(&cmd)
-        .output()
-        .expect("failed to execute bash");
+        .arg("eval `cat`")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("failed to spawn bash");
+    child
+        .stdin
+        .as_mut()
+        .unwrap()
+        .write_all(tome_output.as_bytes())
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
 
     let _ = fs::remove_dir_all(&tmp_dir);
 
